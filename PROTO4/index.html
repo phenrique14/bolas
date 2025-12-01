@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Protótipo 8.1 (Botões Cômodo com Degradê) - Simulador</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <style>
+        /* =========================================== */
+        /* 1. CONFIGURAÇÕES GERAIS E FUNDO             */
+        /* =========================================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-image: linear-gradient(to bottom, #c7f890, #0c6248);
+            background-attachment: fixed;
+            color: #333;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        /* =========================================== */
+        /* 2. LAYOUT PRINCIPAL (COLUNAS)               */
+        /* =========================================== */
+        .container {
+            display: flex;
+            flex-wrap: wrap; 
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .coluna-esquerda {
+            flex-basis: 50%;
+            flex-grow: 1; 
+            min-width: 350px; 
+            padding: 30px;
+            background-color: #fcfcfc;
+            border-right: 1px solid #eee;
+        }
+
+        .coluna-direita {
+            flex-basis: 50%;
+            flex-grow: 1; 
+            min-width: 350px; 
+            padding: 30px;
+        }
+        
+        #relatorio-container {
+            background-color: #ffffff; 
+        }
+
+        .bloco {
+            margin-bottom: 25px;
+            border-bottom: 1px solid #f0f0f0;
+            padding-bottom: 20px;
+        }
+        .bloco:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        h2, h3, h4 {
+            color: #0c6248; 
+            margin-bottom: 15px;
+        }
+        h2 { font-size: 1.8em; }
+        h3 { font-size: 1.3em; }
+
+        /* =========================================== */
+        /* 3. FORMULÁRIOS (Inputs, Botões)           */
+        /* =========================================== */
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+
+        select,
+        input[type="range"],
+        input[type="text"],
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+            font-size: 1em;
+        }
+
+        #btn-adicionar {
+            width: 100%;
+            padding: 12px;
+            background-color: #0c6248;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        #btn-adicionar:hover { background-color: #108a63; }
+        #btn-adicionar:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        #btn-relatorio {
+            width: 100%;
+            padding: 12px;
+            background-image: linear-gradient(to right, #f09819 0%, #ff5858 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px; 
+        }
+        #btn-relatorio:hover {
+            box-shadow: 0 4px 15px rgba(255, 88, 88, 0.4);
+        }
+        
+        /* =========================================== */
+        /* 4. SELETORES VISUAIS (Pessoas e Cômodos)    */
+        /* =========================================== */
+        #pessoas-selector,
+        #comodo-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .pessoa-btn,
+        .comodo-btn {
+            flex-grow: 1; 
+            min-width: 50px; 
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            text-align: center;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            color: #333; /* Cor do texto padrão */
+            
+            /* (NOVO) Degradê suave para botões normais */
+            background-image: linear-gradient(to bottom, #fdfdfd, #f0f0f0); 
+            
+            transition: all 0.3s ease;
+        }
+        
+        .pessoa-btn:hover,
+        .comodo-btn:hover {
+            border-color: #999;
+            background-image: linear-gradient(to bottom, #f8f8f8, #e8e8e8); /* Hover mais escuro */
+            transform: scale(1.03); /* Animação */
+        }
+        
+        /* (NOVO) Degradê VERDE para botão ATIVO */
+        .pessoa-btn.active,
+        .comodo-btn.active {
+            background-image: linear-gradient(to bottom, #108a63, #0c6248); 
+            color: white;
+            border-color: #0a503b; /* Borda mais escura */
+            box-shadow: 0 3px 6px rgba(0,0,0,0.15); /* Sombra mais pronunciada */
+            transform: scale(1.05); /* Animação */
+        }
+
+        /* (NOVO) Estilo do botão de Adicionar Cômodo */
+        #btn-add-comodo {
+            flex-grow: 0; 
+            min-width: 100px;
+            background-image: linear-gradient(to bottom, #ffffff, #f0f0f0); /* Degradê sutil */
+            color: #0c6248;
+            border: 2px dashed #0c6248;
+            font-weight: 700;
+        }
+        #btn-add-comodo:hover {
+            background-image: linear-gradient(to bottom, #f4f8ec, #e8e8e8);
+            border-color: #0c6248;
+        }
+
+
+        /* =========================================== */
+        /* 5. MEDIDOR (DEGRADÊS) - STICKY              */
+        /* =========================================== */
+        
+        #bloco-medidor {
+            position: -webkit-sticky; 
+            position: sticky;
+            top: 20px; 
+            z-index: 100;
+            background: #ffffff;
+            padding: 20px 0;
+            border-bottom: 1px solid #f0f0f0;
+            margin-bottom: 25px;
+        }
+
+        #medidor {
+            padding: 25px;
+            border-radius: 8px;
+            text-align: center;
+            transition: all 0.5s ease;
+            border: none;
+            color: #333; 
+        }
+        
+        .medidor-verde { background-image: linear-gradient(to right, #63D471, #23B584); }
+        .medidor-amarelo { background-image: linear-gradient(to right, #F0E68C, #FFD700); }
+        .medidor-vermelho { background-image: linear-gradient(to right, #FF7B54, #FF4E50); color: #FFF; }
+        .medidor-preto { background-image: linear-gradient(to right, #434343, #000000); color: #FFF; }
+        
+        .medidor-vermelho h1, .medidor-vermelho h2, .medidor-vermelho h3, .medidor-vermelho small, .medidor-vermelho strong,
+        .medidor-preto h1, .medidor-preto h2, .medidor-preto h3, .medidor-preto small, .medidor-preto strong {
+            color: #FFF !important;
+        }
+
+        #total-kwh { font-size: 2.8em; font-weight: 700; margin-bottom: 5px; }
+        #total-reais { font-size: 1.5em; font-weight: 600; margin-bottom: 20px; }
+
+        #projecoes {
+            font-size: 0.9em;
+            line-height: 1.5;
+            background: rgba(255, 255, 255, 0.15); 
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        /* =========================================== */
+        /* 6. LISTA DE APARELHOS E DICAS               */
+        /* =========================================== */
+        
+        #lista-aparelhos {
+            list-style: none;
+            padding-right: 5px; 
+            border-top: 1px solid #eee;
+            border-bottom: 1px solid #eee;
+        }
+        #lista-aparelhos li { display: flex; justify-content: space-between; align-items: center; padding: 12px 5px; border-bottom: 1px solid #f0f0f0; }
+        #lista-aparelhos li span { display: block; flex: 1; }
+        #lista-aparelhos .nome-item { font-weight: 600; word-break: break-word; }
+        #lista-aparelhos .kwh-item { font-weight: 600; color: #0c6248; text-align: right; margin: 0 10px; }
+        .btn-remover { background: #e74c3c; color: white; border: none; border-radius: 5px; width: 30px; height: 30px; font-weight: 700; cursor: pointer; padding: 0; font-size: 1.2em; line-height: 30px; flex-shrink: 0; }
+        .btn-remover:hover { background: #c0392b; }
+
+        /* Painel de Análise */
+        #painel-analise, #dica-smart {
+            background: #f4f8ec; 
+            border: 1px solid #c7f890;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            font-size: 0.95em;
+            line-height: 1.4;
+        }
+        
+        #dica-smart.ativa {
+            display: block !important;
+            background: #fff8e1; 
+            border-color: #ffe5b2;
+        }
+        
+        .status-bom { color: #0c6248; font-weight: 700; }
+        .status-medio { color: #E67E22; font-weight: 700; }
+        .status-ruim { color: #c0392b; font-weight: 700; }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+
+        <div class="coluna-esquerda">
+
+            <div class="bloco">
+                <h2>Simulador de Consumo</h2>
+                
+                <label for="municipio">1. Escolha seu Município (Exemplo):</label>
+                <select id="municipio">
+                    <option value="0.75">Teresina (R$ 0,75 / kWh)</option>
+                    <option value="0.72">Parnaíba (R$ 0,72 / kWh)</option>
+                    <option value="0.74">Picos (R$ 0,74 / kWh)</option>
+                    <option value="0.70">Floriano (R$ 0,70 / kWh)</option>
+                </select>
+
+                <label for="bandeira">2. Bandeira Tarifária do Mês:</label>
+                <select id="bandeira">
+                    <option value="0">Verde (R$ 0,00 / kWh)</option>
+                    <option value="0.01885">Amarela (R$ 0,01885 / kWh)</option>
+                    <option value="0.04463">Vermelha Patamar 1 (R$ 0,04463 / kWh)</option>
+                    <option value="0.07877">Vermelha Patamar 2 (R$ 0,07877 / kWh)</option>
+                </select>
+
+                <label>3. Quantas pessoas moram na casa?</label>
+                <div id="pessoas-selector">
+                    <div class="pessoa-btn" data-valor="1">1</div>
+                    <div class="pessoa-btn" data-valor="2">2</div>
+                    <div class="pessoa-btn" data-valor="3">3</div>
+                    <div class="pessoa-btn" data-valor="4">4</div>
+                    <div class="pessoa-btn" data-valor="5">5+</div>
+                </div>
+            </div>
+            
+            <div class="bloco">
+                <h3>4. Adicione Aparelhos:</h3>
+                
+                <label>Cômodo:</label>
+                
+                <div id="comodo-selector">
+                    <div class="comodo-btn" data-comodo="quarto">Quarto</div>
+                    <div class="comodo-btn" data-comodo="sala">Sala</div>
+                    <div class="comodo-btn" data-comodo="cozinha">Cozinha</div>
+                    <div class="comodo-btn" data-comodo="banheiro">Banheiro</div>
+                    <div class="comodo-btn" data-comodo="area_servico">Área de Serviço</div>
+                    <div class="comodo-btn" data-comodo="garagem">Garagem</div>
+                    <div class="comodo-btn" id="btn-add-comodo">+ Adicionar</div>
+                </div>
+
+                <label for="aparelho">Aparelho:</label>
+                <select id="aparelho">
+                    <option value="">Selecione um cômodo...</option>
+                </select>
+
+                <div id="opcoes-aparelho">
+                    </div>
+
+                <button id="btn-adicionar" disabled>Adicionar Aparelho</button>
+            </div>
+
+        </div>
+
+        <div class="coluna-direita">
+
+            <div id="relatorio-container">
+
+                <div id="bloco-medidor">
+                    <div id="medidor" class="medidor-verde">
+                        <h2>Consumo Total Estimado:</h2>
+                        <h1 id="total-kwh">0.0 kWh</h1>
+                        <h3 id="total-reais">R$ 0,00 / mês</h3>
+
+                        <div id="projecoes">
+                            <small>PROJEÇÃO (SEM IMPOSTOS)</small><br>
+                            <strong id="proj-3-meses">3 Meses: R$ 0,00</strong><br>
+                            <strong id="proj-6-meses">6 Meses: R$ 0,00</strong><br>
+                            <strong id="proj-1-ano">1 Ano: R$ 0,00</strong><br>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bloco">
+                    <h4>Meus Aparelhos:</h4>
+                    <ul id="lista-aparelhos">
+                        <li><small>Nenhum aparelho adicionado.</small></li>
+                    </ul>
+                </div>
+                
+                <div class="bloco">
+                    <h4>Análise do Consumo:</h4>
+                    
+                    <div id="painel-analise">
+                        <p>Adicione aparelhos para ver sua análise de consumo.</p>
+                    </div>
+                    
+                    <div id="dica-smart" style="display: none;"></div>
+                </div>
+            
+            </div> <button id="btn-relatorio">Gerar Relatório da Simulação (PNG)</button>
+        
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- 1. "BANCO DE DADOS" DE APARELHOS ---
+            const databaseAparelhos = {
+                coringa: { id: 'coringa', nome: 'Outro (Adicionar Manual)', tipoInput: 'coringa' },
+                lampadas: { id: 'lampada', nome: 'Lâmpada', tipoInput: 'lampada' },
+                quarto: [
+                    { id: 'arcondicionado', nome: 'Ar-Condicionado (900W)', tipoInput: 'slider_horas', potenciaW: 900 },
+                    { id: 'ventilador_p', nome: 'Ventilador Pequeno (60W)', tipoInput: 'slider_horas', potenciaW: 60 },
+                    { id: 'ventilador_m', nome: 'Ventilador Médio (100W)', tipoInput: 'slider_horas', potenciaW: 100 },
+                    { id: 'ventilador_g', nome: 'Ventilador Grande (150W)', tipoInput: 'slider_horas', potenciaW: 150 },
+                    { id: 'tv', nome: 'TV LED (80W)', tipoInput: 'slider_horas', potenciaW: 80 },
+                    { id: 'notebook', nome: 'Notebook + Monitor (150W)', tipoInput: 'slider_horas', potenciaW: 150 },
+                    { id: 'desktop', nome: 'Computador Desktop (300W)', tipoInput: 'slider_horas', potenciaW: 300 },
+                ],
+                sala: [
+                    { id: 'tv', nome: 'TV LED (80W)', tipoInput: 'slider_horas', potenciaW: 80 },
+                    { id: 'ventilador_p', nome: 'Ventilador Pequeno (60W)', tipoInput: 'slider_horas', potenciaW: 60 },
+                    { id: 'ventilador_m', nome: 'Ventilador Médio (100W)', tipoInput: 'slider_horas', potenciaW: 100 },
+                    { id: 'ventilador_g', nome: 'Ventilador Grande (150W)', tipoInput: 'slider_horas', potenciaW: 150 },
+                    { id: 'notebook', nome: 'Notebook + Monitor (150W)', tipoInput: 'slider_horas', potenciaW: 150 },
+                    { id: 'desktop', nome: 'Computador Desktop (300W)', tipoInput: 'slider_horas', potenciaW: 300 },
+                ],
+                cozinha: [
+                    { id: 'geladeira', nome: 'Geladeira', tipoInput: 'select_kwh', opcoes: [
+                        { nome: '1 Porta (Antiga)', kWh: 60, texto: 'Uso contínuo' },
+                        { nome: '2 Portas (Frost-Free)', kWh: 55, texto: 'Uso contínuo' },
+                        { nome: '1 Porta (Moderna)', kWh: 35, texto: 'Uso contínuo' }
+                    ]},
+                    { id: 'freezer', nome: 'Freezer', tipoInput: 'select_kwh', opcoes: [
+                        { nome: 'Vertical (Antigo)', kWh: 80, texto: 'Uso contínuo' },
+                        { nome: 'Horizontal (Moderno)', kWh: 70, texto: 'Uso contínuo' }
+                    ]},
+                    { id: 'microondas', nome: 'Micro-ondas (1200W)', tipoInput: 'slider_minutos', potenciaW: 1200 },
+                    { id: 'cafeteira', nome: 'Cafeteira (800W)', tipoInput: 'slider_minutos', potenciaW: 800 },
+                    { id: 'forno_eletrico', nome: 'Forno Elétrico (1500W)', tipoInput: 'slider_h_mes', potenciaW: 1500, maxSlider: 168 },
+                ],
+                banheiro: [
+                    { id: 'chuveiro', nome: 'Chuveiro Elétrico (5500W)', tipoInput: 'slider_minutos', potenciaW: 5500 },
+                    { id: 'torneira_eletrica', nome: 'Torneira Elétrica (3500W)', tipoInput: 'slider_minutos', potenciaW: 3500 },
+                ],
+                area_servico: [
+                    { id: 'maquina_lavar', nome: 'Máquina de Lavar (500W)', tipoInput: 'slider_h_mes', potenciaW: 500, maxSlider: 80 },
+                    { id: 'secadora_roupas', nome: 'Secadora de Roupas (2000W)', tipoInput: 'slider_h_mes', potenciaW: 2000, maxSlider: 80 },
+                    { id: 'ferro_passar', nome: 'Ferro de Passar (1000W)', tipoInput: 'slider_h_mes', potenciaW: 1000, maxSlider: 80 },
+                ],
+                garagem: [
+                    { id: 'carro_lento', nome: 'Carregador Lento (7kW)', tipoInput: 'slider_h_mes', potenciaW: 7000, maxSlider: 200 },
+                    { id: 'carro_rapido', nome: 'Carregador Rápido (22kW)', tipoInput: 'slider_h_mes', potenciaW: 22000, maxSlider: 100 },
+                ]
+            };
+            
+            const lampadasData = [
+                { nome: 'LED 5W (Pequena)', W: 5 }, { nome: 'LED 10W (Média)', W: 10 },
+                { nome: 'LED 15W (Grande)', W: 15 }, { nome: 'Halógena 40W', W: 40 },
+                { nome: 'Halógena 60W', W: 60 }, { nome: 'Fluorescente 20W', W: 20 },
+                { nome: 'Incandescente 60W', W: 60 }, { nome: 'Incandescente 100W', W: 100 }
+            ];
+
+            // --- 2. DEFINIÇÃO DE LIMITES ---
+            const limitesAparelhos = {
+                'tv': 4, 'lampada': 20, 'geladeira': 2, 'freezer': 2,
+                'arcondicionado': 3, 'chuveiro': 2, 'carro_lento': 2, 'carro_rapido': 2,
+                'ventilador_p': 5, 'ventilador_m': 5, 'ventilador_g': 5,
+                'coringa': 10 
+            };
+
+            // --- 3. VARIÁVEL DE ESTADO ---
+            let casaAparelhos = []; 
+            let comodoAtual = ''; 
+            let numPessoas = 3; 
+            let comodosCoringa = []; 
+
+            // --- 4. SELETORES DE ELEMENTOS ---
+            const selectMunicipio = document.getElementById('municipio');
+            const selectBandeira = document.getElementById('bandeira');
+            const divPessoasSelector = document.getElementById('pessoas-selector'); 
+            
+            const divComodoSelector = document.getElementById('comodo-selector');
+            const btnAddComodo = document.getElementById('btn-add-comodo');
+            
+            const selectAparelho = document.getElementById('aparelho');
+            const divOpcoesAparelho = document.getElementById('opcoes-aparelho');
+            const btnAdicionar = document.getElementById('btn-adicionar');
+            const ulListaAparelhos = document.getElementById('lista-aparelhos');
+            
+            const divRelatorioContainer = document.getElementById('relatorio-container');
+            const divMedidor = document.getElementById('medidor');
+            const h1TotalKWh = document.getElementById('total-kwh');
+            const h3TotalReais = document.getElementById('total-reais');
+            const proj3Meses = document.getElementById('proj-3-meses');
+            const proj6Meses = document.getElementById('proj-6-meses');
+            const proj1Ano = document.getElementById('proj-1-ano');
+            const divPainelAnalise = document.getElementById('painel-analise');
+            const divDicaSmart = document.getElementById('dica-smart');
+            
+            const btnRelatorio = document.getElementById('btn-relatorio');
+
+            // --- 5. FUNÇÕES PRINCIPAIS ---
+
+            /**
+             * Controla a seleção de número de pessoas
+             */
+            function selecionarPessoa(evento) {
+                const clicado = evento.target.closest('.pessoa-btn');
+                if (!clicado) return; 
+
+                numPessoas = parseInt(clicado.dataset.valor);
+                divPessoasSelector.querySelectorAll('.pessoa-btn').forEach(btn => btn.classList.remove('active'));
+                clicado.classList.add('active');
+                recalcularCustoTotal();
+            }
+
+            /**
+             * Adiciona um novo cômodo coringa
+             */
+            function adicionarNovoComodo() {
+                const nomeComodo = prompt("Digite o nome do novo cômodo (ex: Escritório, Varanda):");
+                if (nomeComodo && nomeComodo.trim() !== "") {
+                    const comodoId = 'custom_' + Date.now(); 
+                    comodosCoringa.push({ id: comodoId, nome: nomeComodo });
+                    
+                    const novoBotao = document.createElement('div');
+                    novoBotao.classList.add('comodo-btn');
+                    novoBotao.dataset.comodo = comodoId; 
+                    novoBotao.dataset.tipo = "custom"; 
+                    novoBotao.textContent = nomeComodo;
+                    
+                    divComodoSelector.insertBefore(novoBotao, btnAddComodo);
+                    novoBotao.click();
+                }
+            }
+
+            /**
+             * Controla a seleção de cômodos (Agora 2D)
+             */
+            function selecionarComodo(evento) {
+                const clicado = evento.target.closest('.comodo-btn');
+                if (!clicado || clicado.id === 'btn-add-comodo') return;
+
+                comodoAtual = clicado.dataset.comodo;
+                divComodoSelector.querySelectorAll('.comodo-btn').forEach(btn => btn.classList.remove('active'));
+                clicado.classList.add('active');
+                atualizarListaAparelhos();
+            }
+
+            /**
+             * Atualiza a lista de APARELHOS
+             */
+            function atualizarListaAparelhos() {
+                selectAparelho.innerHTML = '<option value="">Selecione um aparelho...</option>';
+                divOpcoesAparelho.innerHTML = ''; 
+                btnAdicionar.disabled = true; 
+
+                if (!comodoAtual) return;
+
+                let listaAparelhosBase;
+                
+                if (databaseAparelhos[comodoAtual]) {
+                    listaAparelhosBase = databaseAparelhos[comodoAtual];
+                } else {
+                    // É um cômodo coringa (customizado)
+                    listaAparelhosBase = []; 
+                }
+
+                const listaCompleta = [
+                    ...listaAparelhosBase, 
+                    databaseAparelhos.lampadas, 
+                    databaseAparelhos.coringa
+                ];
+
+                listaCompleta.forEach(aparelho => {
+                    const option = document.createElement('option');
+                    option.value = aparelho.id;
+                    option.textContent = aparelho.nome;
+                    selectAparelho.appendChild(option);
+                });
+            }
+
+            /**
+             * Mostra as OPÇÕES corretas
+             */
+            function atualizarOpcoesAparelho() {
+                const aparelhoId = selectAparelho.value;
+                divOpcoesAparelho.innerHTML = ''; 
+
+                if (!comodoAtual || !aparelhoId) {
+                    btnAdicionar.disabled = true;
+                    return;
+                }
+                
+                let aparelho = (databaseAparelhos[comodoAtual] || []).find(ap => ap.id === aparelhoId);
+                if (!aparelho) {
+                    if (aparelhoId === 'lampada') aparelho = databaseAparelhos.lampadas;
+                    if (aparelhoId === 'coringa') aparelho = databaseAparelhos.coringa;
+                }
+                if (!aparelho) return;
+
+                let htmlOpcoes = '';
+
+                switch (aparelho.tipoInput) {
+                    case 'select_kwh': 
+                        htmlOpcoes = '<label for="opcao-select">Selecione o Tipo:</label>';
+                        htmlOpcoes += '<select id="opcao-select">';
+                        aparelho.opcoes.forEach((opt, index) => {
+                            htmlOpcoes += `<option value="${index}">${opt.nome} (aprox. ${opt.kWh} kWh/mês)</option>`;
+                        });
+                        htmlOpcoes += '</select>';
+                        break;
+                    case 'slider_horas': 
+                        htmlOpcoes = `<label for="opcao-slider">Tempo de uso (horas por dia): <span id="display-tempo">4</span>h</label>`;
+                        htmlOpcoes += `<input type="range" id="opcao-slider" min="0" max="24" value="4" step="0.5">`;
+                        break;
+                    case 'slider_minutos': 
+                        htmlOpcoes = `<label for="opcao-slider">Tempo de uso (minutos por dia): <span id="display-tempo">15</span> min</label>`;
+                        htmlOpcoes += `<input type="range" id="opcao-slider" min="0" max="120" value="15" step="5">`;
+                        break;
+                    case 'slider_h_mes': 
+                        htmlOpcoes = `<label for="opcao-slider">Tempo de uso (horas por MÊS): <span id="display-tempo">10</span>h</label>`;
+                        htmlOpcoes += `<input type="range" id="opcao-slider" min="0" max="${aparelho.maxSlider || 100}" value="10" step="1">`;
+                        break;
+                    case 'lampada':
+                        htmlOpcoes = `<label for="lampada-tipo">Tipo de Lâmpada:</label><select id="lampada-tipo">`;
+                        lampadasData.forEach(l => {
+                            htmlOpcoes += `<option value="${l.W}">${l.nome}</option>`;
+                        });
+                        htmlOpcoes += `</select>`;
+                        htmlOpcoes += `<label for="opcao-slider">Tempo de uso (horas por dia): <span id="display-tempo">5</span>h</label>`;
+                        htmlOpcoes += `<input type="range" id="opcao-slider" min="0" max="24" value="5" step="0.5">`;
+                        break;
+                    case 'coringa':
+                        htmlOpcoes = `
+                            <label for="coringa-nome">Nome do Aparelho:</label>
+                            <input type="text" id="coringa-nome" placeholder="Ex: Panela Elétrica">
+                            <label for="coringa-potencia">Potência (em Watts):</label>
+                            <input type="number" id="coringa-potencia" placeholder="Ex: 600">
+                            <label for="opcao-slider">Tempo de uso (horas por dia): <span id="display-tempo">1</span>h</label>
+                            <input type="range" id="opcao-slider" min="0" max="24" value="1" step="0.5">
+                        `;
+                        break;
+                }
+                
+                divOpcoesAparelho.innerHTML = htmlOpcoes;
+                
+                const slider = document.getElementById('opcao-slider');
+                if (slider) {
+                    slider.addEventListener('input', () => {
+                        const spanTempo = document.getElementById('display-tempo');
+                        if (spanTempo) {
+                            spanTempo.textContent = slider.value;
+                        }
+                    });
+                }
+                
+                verificarLimites();
+            }
+            
+            /**
+             * Verifica os limites
+             */
+            function verificarLimites() {
+                const aparelhoId = selectAparelho.value;
+                if (!aparelhoId) {
+                    btnAdicionar.disabled = true;
+                    return;
+                }
+                
+                const limite = limitesAparelhos[aparelhoId] || 99;
+                const contagemAtual = casaAparelhos.filter(ap => ap.aparelhoId === aparelhoId).length;
+                
+                btnAdicionar.disabled = (contagemAtual >= limite);
+            }
+
+            /**
+             * Adiciona o aparelho na lista da casa
+             */
+            function adicionarAparelho() {
+                const aparelhoId = selectAparelho.value;
+                let aparelho = (databaseAparelhos[comodoAtual] || []).find(ap => ap.id === aparelhoId);
+                if (!aparelho) {
+                    if (aparelhoId === 'lampada') aparelho = databaseAparelhos.lampadas;
+                    if (aparelhoId === 'coringa') aparelho = databaseAparelhos.coringa;
+                }
+                if (!aparelho) return;
+
+                let kWh_mes = 0;
+                let nomeExibicao = '';
+                let textoExibicao = '';
+                let eIncandescente = false; 
+
+                switch (aparelho.tipoInput) {
+                    case 'select_kwh':
+                        const selectOpt = document.getElementById('opcao-select');
+                        const opcao = aparelho.opcoes[selectOpt.value];
+                        kWh_mes = opcao.kWh;
+                        nomeExibicao = opcao.nome;
+                        textoExibicao = opcao.texto;
+                        break;
+                    case 'slider_horas':
+                        const horasDia = parseFloat(document.getElementById('opcao-slider').value);
+                        kWh_mes = (aparelho.potenciaW * horasDia * 30) / 1000;
+                        nomeExibicao = aparelho.nome;
+                        textoExibicao = `${horasDia}h / dia`;
+                        break;
+                    case 'slider_minutos':
+                        const minutosDia = parseFloat(document.getElementById('opcao-slider').value);
+                        const horasDiaMin = minutosDia / 60;
+                        kWh_mes = (aparelho.potenciaW * horasDiaMin * 30) / 1000;
+                        nomeExibicao = aparelho.nome;
+                        textoExibicao = `${minutosDia} min / dia`;
+                        break;
+                    case 'slider_h_mes':
+                        const horasMes = parseFloat(document.getElementById('opcao-slider').value);
+                        kWh_mes = (aparelho.potenciaW * horasMes) / 1000;
+                        nomeExibicao = aparelho.nome;
+                        textoExibicao = `${horasMes}h / MÊS`;
+                        break;
+                    case 'lampada':
+                        const selectLampada = document.getElementById('lampada-tipo');
+                        const potenciaLampada = parseFloat(selectLampada.value);
+                        const horasLampada = parseFloat(document.getElementById('opcao-slider').value);
+                        kWh_mes = (potenciaLampada * horasLampada * 30) / 1000;
+                        const nomeLampada = selectLampada.options[selectLampada.selectedIndex].text;
+                        nomeExibicao = nomeLampada;
+                        textoExibicao = `${horasLampada}h / dia`;
+                        if (potenciaLampada >= 60 && nomeLampada.includes('Incandescente')) {
+                            eIncandescente = true;
+                        }
+                        break;
+                    case 'coringa':
+                        const nomeCoringa = document.getElementById('coringa-nome').value || 'Aparelho Manual';
+                        const potenciaCoringa = parseFloat(document.getElementById('coringa-potencia').value) || 0;
+                        const horasCoringa = parseFloat(document.getElementById('opcao-slider').value);
+                        if(potenciaCoringa <= 0) {
+                            alert("Por favor, insira uma potência válida (em Watts) para o aparelho manual.");
+                            return;
+                        }
+                        kWh_mes = (potenciaCoringa * horasCoringa * 30) / 1000;
+                        nomeExibicao = nomeCoringa;
+                        textoExibicao = `${horasCoringa}h / dia (${potenciaCoringa}W)`;
+                        break;
+                }
+
+                const comodoAtivoEl = document.querySelector('.comodo-btn.active');
+                
+                const novoAparelho = {
+                    id: Date.now(), 
+                    aparelhoId: aparelho.id, 
+                    nome: nomeExibicao,
+                    comodo: comodoAtivoEl ? comodoAtivoEl.textContent : 'Cômodo',
+                    texto: textoExibicao,
+                    kWh: kWh_mes,
+                    eIncandescente: eIncandescente
+                };
+                
+                casaAparelhos.push(novoAparelho);
+                
+                renderizarListaAparelhos();
+                recalcularCustoTotal();
+                verificarLimites();
+            }
+
+            /**
+             * Remove um aparelho da lista
+             */
+            function removerAparelho(evento) {
+                if (evento.target.classList.contains('btn-remover')) {
+                    const idParaRemover = parseInt(evento.target.dataset.id);
+                    casaAparelhos = casaAparelhos.filter(ap => ap.id !== idParaRemover);
+                    renderizarListaAparelhos();
+                    recalcularCustoTotal();
+                    verificarLimites();
+                }
+            }
+
+            /**
+             * Desenha a lista de aparelhos no HTML
+             */
+            function renderizarListaAparelhos() {
+                ulListaAparelhos.innerHTML = '';
+                if (casaAparelhos.length === 0) {
+                    ulListaAparelhos.innerHTML = '<li><small>Nenhum aparelho adicionado.</small></li>';
+                    return;
+                }
+                
+                casaAparelhos.forEach(ap => {
+                    const li = document.createElement('li');
+                    li.innerHTML = `
+                        <div>
+                            <span class="nome-item">${ap.nome} (${ap.comodo})</span>
+                            <small>${ap.texto}</small>
+                        </div>
+                        <span class="kwh-item">${ap.kWh.toFixed(1)} kWh</span>
+                        <button class="btn-remover" data-id="${ap.id}">X</button>
+                    `;
+                    ulListaAparelhos.appendChild(li);
+                });
+            }
+
+            /**
+             * (O "CÉREBRO") Recalcula TUDO
+             */
+            function recalcularCustoTotal() {
+                let totalKWh = 0;
+                casaAparelhos.forEach(ap => {
+                    totalKWh += ap.kWh;
+                });
+
+                const tarifaBase = parseFloat(selectMunicipio.value);
+                const tarifaBandeira = parseFloat(selectBandeira.value);
+                
+                const custoTotalReais = (totalKWh * tarifaBase) + (totalKWh * tarifaBandeira);
+                
+                h1TotalKWh.textContent = `${totalKWh.toFixed(1)} kWh`;
+                h3TotalReais.textContent = `${custoTotalReais.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} / mês`;
+                
+                proj3Meses.textContent = `3 Meses: ${(custoTotalReais * 3).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`;
+                proj6Meses.textContent = `6 Meses: ${(custoTotalReais * 6).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`;
+                proj1Ano.textContent = `1 Ano: ${(custoTotalReais * 12).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`;
+
+                divMedidor.classList.remove('medidor-verde', 'medidor-amarelo', 'medidor-vermelho', 'medidor-preto');
+
+                const mediaKWhPessoa = 80; 
+                const mediaCasa = numPessoas * mediaKWhPessoa;
+                
+                if (totalKWh <= mediaCasa * 0.9) { 
+                    divMedidor.classList.add('medidor-verde');
+                } else if (totalKWh <= mediaCasa * 1.1) { 
+                    divMedidor.classList.add('medidor-amarelo');
+                } else if (totalKWh <= mediaCasa * 1.5) { 
+                    divMedidor.classList.add('medidor-vermelho');
+                } else { 
+                    divMedidor.classList.add('medidor-preto');
+                }
+                
+                atualizarDicas(totalKWh);
+            }
+            
+            /**
+             * Atualiza as Dicas Inteligentes e Análise de Média
+             */
+            function atualizarDicas(totalKWh) {
+                if (casaAparelhos.length === 0) {
+                    divPainelAnalise.innerHTML = '<p>Adicione aparelhos para ver sua análise de consumo.</p>';
+                } else {
+                    const mediaKWhPessoa = 80; 
+                    const mediaCasa = numPessoas * mediaKWhPessoa;
+                    const diferenca = totalKWh - mediaCasa;
+                    
+                    let statusClass = 'status-medio';
+                    let statusTexto = '';
+                    
+                    if (diferenca > (mediaCasa * 0.1)) {
+                        statusClass = 'status-ruim';
+                        statusTexto = `(${Math.abs(diferenca).toFixed(0)} kWh ACIMA da média)`;
+                    } else if (diferenca < -(mediaCasa * 0.1)) {
+                        statusClass = 'status-bom';
+                        statusTexto = `(${Math.abs(diferenca).toFixed(0)} kWh ABAIXO da média)`;
+                    } else {
+                        statusTexto = '(Dentro da média)';
+                    }
+                    
+                    divPainelAnalise.innerHTML = `
+                        <h4>Análise da Casa</h4>
+                        <p>Para uma casa com <strong>${numPessoas} ${numPessoas > 1 ? 'pessoas' : 'pessoa'}</strong>, a média de consumo é <strong>${mediaCasa.toFixed(0)} kWh</strong>.</p>
+                        <p>Seu consumo está: <strong class="${statusClass}">${totalKWh.toFixed(1)} kWh</strong> ${statusTexto}</p>
+                    `;
+                    
+                    const listaOrdenada = [...casaAparelhos].sort((a, b) => b.kWh - a.kWh);
+                    const vilao = listaOrdenada[0];
+                    const porcentagem = (totalKWh > 0) ? (vilao.kWh / totalKWh) * 100 : 0;
+                    
+                    divPainelAnalise.innerHTML += `
+                        <hr style="margin: 10px 0; border: 0; border-top: 1px solid #eee;">
+                        <p><strong>Seu Maior Vilão:</strong> O aparelho <strong>${vilao.nome}</strong> é responsável por Cerca de <strong>${porcentagem.toFixed(0)}%</strong> do seu consumo total.</p>
+                    `;
+                }
+                
+                const temIncandescente = casaAparelhos.some(ap => ap.eIncandescente === true);
+                if (temIncandescente) {
+                    divDicaSmart.style.display = 'block';
+                    divDicaSmart.classList.add('ativa');
+                    divDicaSmart.innerHTML = `
+                        <h4>Dica de Ouro!</h4>
+                        <p>Vimos que você adicionou uma <strong>Lâmpada Incandescente</strong>! Substituir por uma <strong>LED de 10W</strong> pode economizar até 90% no consumo deste item!</p>
+                    `;
+                } else {
+                    divDicaSmart.style.display = 'none';
+                    divDicaSmart.classList.remove('ativa');
+                }
+            }
+
+            /**
+             * Gera o Relatório em PNG
+             */
+            function gerarRelatorio() {
+                const elementoAlvo = document.getElementById('relatorio-container');
+                
+                btnRelatorio.textContent = 'Gerando imagem...';
+                btnRelatorio.disabled = true;
+
+                elementoAlvo.scrollTop = 0;
+
+                html2canvas(elementoAlvo, {
+                    scale: 2, 
+                    useCORS: true, 
+                    backgroundColor: '#ffffff'
+                }).then(canvas => {
+                    const imagemURL = canvas.toDataURL('image/png');
+                    
+                    const novaAba = window.open();
+                    novaAba.document.write(`
+                        <html>
+                            <head><title>Relatório de Simulação de Consumo</title></head>
+                            <body style="margin:0; text-align:center; background:#f0f0f0;">
+                                <h2 style="font-family:sans-serif; color:#333;">Relatório de Simulação</h2>
+                                <p style="font-family:sans-serif; color:#555;">Clique com o botão direito na imagem para salvar (Salvar Imagem Como...).</p>
+                                <img src="${imagemURL}" style="max-width: 90%; border: 1px solid #ccc; box-shadow: 0 0 10px rgba(0,0,0,0.1);">
+                            </body>
+                        </html>
+                    `);
+                    
+                    btnRelatorio.textContent = 'Gerar Relatório da Simulação (PNG)';
+                    btnRelatorio.disabled = false;
+
+                }).catch(err => {
+                    console.error("Erro ao gerar o relatório:", err);
+                    alert("Desculpe, ocorreu um erro ao gerar o relatório.");
+                    btnRelatorio.textContent = 'Gerar Relatório da Simulação (PNG)';
+                    btnRelatorio.disabled = false;
+                });
+            }
+
+            // --- 6. EVENT LISTENERS ---
+            divComodoSelector.addEventListener('click', selecionarComodo); 
+            btnAddComodo.addEventListener('click', adicionarNovoComodo); // (NOVO)
+            divPessoasSelector.addEventListener('click', selecionarPessoa); 
+            
+            selectAparelho.addEventListener('change', atualizarOpcoesAparelho);
+            btnAdicionar.addEventListener('click', adicionarAparelho);
+            ulListaAparelhos.addEventListener('click', removerAparelho);
+            
+            btnRelatorio.addEventListener('click', gerarRelatorio);
+
+            selectMunicipio.addEventListener('change', recalcularCustoTotal);
+            selectBandeira.addEventListener('change', recalcularCustoTotal);
+            
+            // --- 7. INICIALIZAÇÃO ---
+            renderizarListaAparelhos();
+            recalcularCustoTotal();
+            // Clica no cômodo "Quarto" por padrão
+            document.querySelector('.comodo-btn[data-comodo="quarto"]').click();
+            // Clica no botão "3 pessoas" por padrão
+            document.querySelector('.pessoa-btn[data-valor="3"]').click();
+
+        });
+    </script>
+
+</body>
+</html>
